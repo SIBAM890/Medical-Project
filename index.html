@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vitamin Spin Wheel — Medical Education Tool</title>
+  <meta name="description"
+    content="An interactive educational spin wheel for medical students to learn about essential vitamins, their functions, and deficiency diseases." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ===================================
+       CSS CUSTOM PROPERTIES (DESIGN TOKENS)
+    =================================== */
+    :root {
+      --color-bg: #0D0D0D;
+      --color-surface: #161616;
+      --color-border: #2a2a2a;
+      --color-text: #FFFFFF;
+      --color-text-muted: #888888;
+
+      /* Vitamin Colors */
+      --vit-a: #E84545;
+      --vit-c: #F5A623;
+      --vit-d: #4A90D9;
+      --vit-b: #27AE60;
+
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, sans-serif;
+
+      --radius-pill: 50px;
+      --radius-card: 20px;
+
+      --transition-smooth: cubic-bezier(0.17, 0.67, 0.12, 1);
+    }
+
+    /* ===================================
+       RESET & BASE
+    =================================== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ===================================
+       AMBIENT BACKGROUND GLOW BLOBS
+    =================================== */
+    .ambient-blob {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(120px);
+      opacity: 0.07;
+    }
+
+    .blob-1 {
+      width: 600px;
+      height: 600px;
+      background: var(--vit-a);
+      top: -200px;
+      left: -200px;
+    }
+
+    .blob-2 {
+      width: 500px;
+      height: 500px;
+      background: var(--vit-d);
+      bottom: -150px;
+      right: -150px;
+    }
+
+    .blob-3 {
+      width: 400px;
+      height: 400px;
+      background: var(--vit-b);
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ===================================
+       LAYOUT WRAPPER
+    =================================== */
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 48px 20px 80px;
+      gap: 48px;
+    }
+
+    /* ===================================
+       SECTION 1: HEADER
+    =================================== */
+    .header {
+      text-align: center;
+      animation: fadeSlideDown 0.8s ease forwards;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+    }
+
+    .header-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vit-b);
+      animation: pulse-dot 2s infinite;
+    }
+
+    .header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #fff 30%, #aaa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .header p {
+      font-size: clamp(0.875rem, 2vw, 1.05rem);
+      color: var(--color-text-muted);
+      font-weight: 300;
+      max-width: 420px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ===================================
+       SECTION 2: WHEEL SECTION
+    =================================== */
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      animation: fadeSlideUp 0.9s 0.2s ease both;
+    }
+
+    /* Pointer Container */
+    .wheel-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* The Pointer (downward triangle, stays fixed) */
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #FFFFFF;
+      filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.5));
+      position: relative;
+      z-index: 10;
+      margin-bottom: -6px;
+      animation: pointerBob 2s ease-in-out infinite;
+    }
+
+    .pointer.stop-bob {
+      animation: none;
+    }
+
+    /* Wheel SVG Wrapper */
+    .wheel-wrapper {
+      width: clamp(280px, 85vw, 420px);
+      height: clamp(280px, 85vw, 420px);
+      position: relative;
+    }
+
+    .wheel-svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      /* Layered box shadow for depth */
+      box-shadow:
+        0 0 0 4px #1a1a1a,
+        0 0 0 8px #2a2a2a,
+        0 20px 60px rgba(0, 0, 0, 0.8),
+        0 4px 20px rgba(0, 0, 0, 0.6);
+      transition: filter 0.3s ease;
+    }
+
+    .wheel-svg.spinning {
+      animation: wheelGlow 0.6s ease-in-out infinite alternate;
+    }
+
+    /* Spin Button */
+    .spin-btn {
+      id: spin-btn;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #111;
+      background: linear-gradient(135deg, #ffffff 0%, #d4d4d4 100%);
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 16px 48px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 4px 20px rgba(255, 255, 255, 0.15), 0 2px 8px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spin-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .spin-btn:hover:not(:disabled)::before {
+      opacity: 1;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Legend Grid */
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .legend-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 100px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ===================================
+       SECTION 3: RESULT CARD
+    =================================== */
+    .result-section {
+      width: 100%;
+      max-width: 480px;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+
+    .result-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .result-card-top-bar {
+      height: 5px;
+      width: 100%;
+      transition: background 0.4s ease;
+    }
+
+    .result-card-body {
+      padding: 32px;
+    }
+
+    .result-label {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .result-vitamin-name {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      font-weight: 900;
+      margin-bottom: 16px;
+      line-height: 1.1;
+      transition: color 0.4s ease;
+    }
+
+    .result-divider {
+      height: 1px;
+      background: var(--color-border);
+      margin-bottom: 18px;
+    }
+
+    .result-fact {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #c8c8c8;
+      font-weight: 300;
+    }
+
+    .result-fact strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Subtle card glow */
+    .result-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      pointer-events: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* ===================================
+       CONFETTI
+    =================================== */
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confettiFall 1.6s ease-in forwards;
+    }
+
+    /* ===================================
+       KEYFRAME ANIMATIONS
+    =================================== */
+
+    /* Header fade down */
+    @keyframes fadeSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-28px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Wheel section fade up */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Pointer bob */
+    @keyframes pointerBob {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    /* Pulse dot in badge */
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.3);
+      }
+    }
+
+    /* Wheel glow while spinning */
+    @keyframes wheelGlow {
+      from {
+        filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.1));
+      }
+
+      to {
+        filter: drop-shadow(0 0 35px rgba(255, 255, 255, 0.3));
+      }
+    }
+
+    /* Confetti fall + fade */
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+      }
+
+      80% {
+        opacity: 0.7;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(100vh) rotate(720deg);
+      }
+    }
+
+    /* ===================================
+       RESPONSIVE
+    =================================== */
+    @media (max-width: 400px) {
+      .page-wrapper {
+        padding: 32px 16px 64px;
+        gap: 36px;
+      }
+
+      .result-card-body {
+        padding: 24px;
+      }
+
+      .legend {
+        gap: 8px;
+      }
+
+      .legend-pill {
+        font-size: 12px;
+        padding: 9px 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Ambient Background Blobs -->
+  <div class="ambient-blob blob-1" aria-hidden="true"></div>
+  <div class="ambient-blob blob-2" aria-hidden="true"></div>
+  <div class="ambient-blob blob-3" aria-hidden="true"></div>
+
+  <!-- ============================================================
+       PAGE WRAPPER
+  ============================================================ -->
+  <div class="page-wrapper">
+
+    <!-- ========================
+         SECTION 1: HEADER
+    ======================== -->
+    <header class="header" role="banner">
+      <div class="header-badge">
+        <span class="dot" aria-hidden="true"></span>
+        Medical Education Tool
+      </div>
+      <h1>Choose Your Vitamin</h1>
+      <p>Spin the wheel and discover essential vitamin facts curated for medical students.</p>
+    </header>
+
+    <!-- ========================
+         SECTION 2: WHEEL + CONTROLS
+    ======================== -->
+    <main class="wheel-section" role="main">
+
+      <!-- Pointer + Wheel -->
+      <div class="wheel-area">
+
+        <!-- Fixed pointer triangle (does not rotate) -->
+        <div class="pointer" id="pointer" aria-hidden="true"></div>
+
+        <!-- SVG Wheel -->
+        <div class="wheel-wrapper">
+          <svg id="wheel" class="wheel-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img"
+            aria-label="Vitamin spin wheel with four quadrants: Vitamin A, Vitamin C, Vitamin D, and Vitamin B Complex">
+            <defs>
+              <!-- Glossy highlight gradient -->
+              <radialGradient id="glossGrad" cx="50%" cy="20%" r="60%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </radialGradient>
+
+              <!-- Outer ring gradient -->
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#444" />
+                <stop offset="50%" stop-color="#222" />
+                <stop offset="100%" stop-color="#555" />
+              </linearGradient>
+            </defs>
+
+            <!-- ── Outer decorative ring ── -->
+            <circle cx="200" cy="200" r="198" fill="url(#ringGrad)" />
+
+            <!-- ── QUADRANT 1: Top-Right → Vitamin A (#E84545) ── -->
+            <!-- Arc from 0° (top) to 90° (right), i.e. 12 o'clock to 3 o'clock -->
+            <path d="M200,200 L200,6 A194,194 0 0,1 394,200 Z" fill="#E84545" />
+
+            <!-- ── QUADRANT 2: Bottom-Right → Vitamin C (#F5A623) ── -->
+            <path d="M200,200 L394,200 A194,194 0 0,1 200,394 Z" fill="#F5A623" />
+
+            <!-- ── QUADRANT 3: Bottom-Left → Vitamin D (#4A90D9) ── -->
+            <path d="M200,200 L200,394 A194,194 0 0,1 6,200 Z" fill="#4A90D9" />
+
+            <!-- ── QUADRANT 4: Top-Left → Vitamin B Complex (#27AE60) ── -->
+            <path d="M200,200 L6,200 A194,194 0 0,1 200,6 Z" fill="#27AE60" />
+
+            <!-- ── Divider Lines ── -->
+            <line x1="200" y1="6" x2="200" y2="394" stroke="#0D0D0D" stroke-width="2.5" />
+            <line x1="6" y1="200" x2="394" y2="200" stroke="#0D0D0D" stroke-width="2.5" />
+
+            <!-- ── Inner white ring around hub ── -->
+            <circle cx="200" cy="200" r="38" fill="#0D0D0D" stroke="#2a2a2a" stroke-width="2" />
+
+            <!-- ── Vitamin A Label (Top-Right quadrant center ≈ 45°) ── -->
+            <g transform="rotate(45, 200, 200)">
+              <text x="200" y="112" text-anchor="middle" dominant-baseline="middle" fill="white"
+                font-family="'DM Sans', sans-serif" font-size="17" font-weight="700" letter-spacing="0.04em">VITAMIN
+                A</text>
+            </g>
+
+            <!-- ── Vitamin C Label (Bottom-Right ≈ 135°) ── -->
+            <g transform="rotate(135, 200, 200)">
+              <text x="200" y="112" text-anchor="middle" dominant-baseline="middle" fill="white"
+                font-family="'DM Sans', sans-serif" font-size="17" font-weight="700" letter-spacing="0.04em">VITAMIN
+                C</text>
+            </g>
+
+            <!-- ── Vitamin D Label (Bottom-Left ≈ 225°) ── -->
+            <g transform="rotate(225, 200, 200)">
+              <text x="200" y="112" text-anchor="middle" dominant-baseline="middle" fill="white"
+                font-family="'DM Sans', sans-serif" font-size="17" font-weight="700" letter-spacing="0.04em">VITAMIN
+                D</text>
+            </g>
+
+            <!-- ── Vitamin B Complex Label (Top-Left ≈ 315°) ── -->
+            <g transform="rotate(315, 200, 200)">
+              <text x="200" y="112" text-anchor="middle" dominant-baseline="middle" fill="white"
+                font-family="'DM Sans', sans-serif" font-size="15" font-weight="700" letter-spacing="0.03em">VITAMIN
+                B</text>
+              <text x="200" y="130" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,0.75)"
+                font-family="'DM Sans', sans-serif" font-size="11" font-weight="500"
+                letter-spacing="0.06em">COMPLEX</text>
+            </g>
+
+            <!-- ── Glossy highlight arc overlay ── -->
+            <ellipse cx="200" cy="130" rx="190" ry="120" fill="url(#glossGrad)" />
+
+            <!-- ── Center Hub ── -->
+            <circle cx="200" cy="200" r="30" fill="#161616" stroke="#3a3a3a" stroke-width="2" />
+            <text x="200" y="204" text-anchor="middle" dominant-baseline="middle" font-size="22">💊</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Spin Button -->
+      <button id="spin-btn" class="spin-btn" onclick="spinWheel()" aria-label="Spin the vitamin wheel">
+        SPIN THE WHEEL
+      </button>
+
+      <!-- Legend 2×2 Grid -->
+      <div class="legend" role="list" aria-label="Vitamin color legend">
+        <div class="legend-pill" role="listitem">
+          <div class="legend-dot" style="background: var(--vit-a);" aria-hidden="true"></div>
+          <span>Vitamin A</span>
+        </div>
+        <div class="legend-pill" role="listitem">
+          <div class="legend-dot" style="background: var(--vit-c);" aria-hidden="true"></div>
+          <span>Vitamin C</span>
+        </div>
+        <div class="legend-pill" role="listitem">
+          <div class="legend-dot" style="background: var(--vit-d);" aria-hidden="true"></div>
+          <span>Vitamin D</span>
+        </div>
+        <div class="legend-pill" role="listitem">
+          <div class="legend-dot" style="background: var(--vit-b);" aria-hidden="true"></div>
+          <span>Vitamin B Complex</span>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ========================
+         SECTION 3: RESULT CARD
+    ======================== -->
+    <section id="result-section" class="result-section" aria-live="polite" aria-atomic="true" aria-label="Spin result">
+      <div class="result-card" id="result-card">
+        <div class="result-card-top-bar" id="result-top-bar"></div>
+        <div class="result-card-body">
+          <p class="result-label">YOU LANDED ON</p>
+          <h2 class="result-vitamin-name" id="result-name">—</h2>
+          <div class="result-divider"></div>
+          <p class="result-fact" id="result-fact"></p>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- end .page-wrapper -->
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+    /* ============================================================
+       VITAMIN DATA
+    ============================================================ */
+    const VITAMINS = [
+      {
+        name: "Vitamin A",
+        color: "#E84545",
+        fact: "<strong>Essential for vision & immune function.</strong> Deficiency leads to Night Blindness and <em>Xerophthalmia</em>."
+      },
+      {
+        name: "Vitamin C",
+        color: "#F5A623",
+        fact: "<strong>Potent antioxidant, vital for collagen synthesis.</strong> Deficiency causes <em>Scurvy</em>."
+      },
+      {
+        name: "Vitamin D",
+        color: "#4A90D9",
+        fact: "<strong>Regulates calcium & phosphorus absorption.</strong> Synthesized by skin via sunlight. Deficiency causes <em>Rickets</em>."
+      },
+      {
+        name: "Vitamin B Complex",
+        color: "#27AE60",
+        fact: "<strong>Group of 8 water-soluble vitamins.</strong> Critical for energy metabolism and neurological function."
+      }
+    ];
+
+    /* ============================================================
+       WHEEL STATE
+       The wheel is divided into 4 quadrants of 90° each.
+       The pointer sits at the top of the wheel (12 o'clock = 270°
+       in standard SVG/CSS angle space, or equivalently 0° = top).
+
+       Quadrant mapping (which vitamin is "under" the pointer):
+       We track the wheel's current rotation angle.
+       The pointer is fixed at the top (270° in standard math coords).
+
+       Each quadrant spans 90° of wheel rotation:
+         Quadrant index 0 → Vitamin A  (starts at top-right: 0°–90°)
+         Quadrant index 1 → Vitamin C  (90°–180°)
+         Quadrant index 2 → Vitamin D  (180°–270°)
+         Quadrant index 3 → Vitamin B  (270°–360°)
+
+       After spin, we compute (totalRotation % 360) to get the
+       effective rotation offset, then determine which quadrant
+       is at the top-pointer position.
+    ============================================================ */
+    let currentAngle = 0;  // accumulated wheel rotation in degrees
+    let isSpinning = false;
+
+    const wheelEl = document.getElementById('wheel');
+    const btnEl = document.getElementById('spin-btn');
+    const pointer = document.getElementById('pointer');
+    const resultSection = document.getElementById('result-section');
+    const resultTopBar = document.getElementById('result-top-bar');
+    const resultName = document.getElementById('result-name');
+    const resultFact = document.getElementById('result-fact');
+
+    /* ============================================================
+       MAIN SPIN FUNCTION
+    ============================================================ */
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+
+      // Hide previous result
+      resultSection.classList.remove('visible');
+
+      // Stop pointer bob
+      pointer.classList.add('stop-bob');
+
+      // Add wheel glow class
+      wheelEl.classList.add('spinning');
+
+      // Disable spin button
+      btnEl.disabled = true;
+
+      // Calculate rotation:
+      //   3–6 full spins  +  a random extra angle 0–359°
+      const fullSpins = (Math.floor(Math.random() * 4) + 3) * 360; // 3–6 full spins
+      const extraAngle = Math.floor(Math.random() * 360);
+      const totalDelta = fullSpins + extraAngle;
+      const newAngle = currentAngle + totalDelta;
+
+      // Apply the CSS transition rotation
+      wheelEl.style.transition = `transform 4s cubic-bezier(0.17, 0.67, 0.12, 1)`;
+      wheelEl.style.transform = `rotate(${newAngle}deg)`;
+
+      // After spin completes (4000ms), determine result
+      setTimeout(() => {
+        currentAngle = newAngle;
+        isSpinning = false;
+
+        // Remove glow
+        wheelEl.classList.remove('spinning');
+
+        // Re-enable pointer bob
+        pointer.classList.remove('stop-bob');
+
+        // Re-enable button
+        btnEl.disabled = false;
+
+        // Determine which vitamin is under the pointer
+        const vitamin = getVitaminAtPointer(currentAngle);
+
+        // Show result card
+        showResult(vitamin);
+
+        // Confetti burst
+        spawnConfetti(vitamin.color);
+
+      }, 4000);
+    }
+
+    /* ============================================================
+       DETERMINE VITAMIN UNDER POINTER
+       Pointer is fixed at the top of the wheel.
+       As the wheel rotates clockwise by X degrees, the quadrant
+       that was originally at (360 - X) % 360 is now under the top.
+
+       Quadrant layout on the SVG (counter-clockwise from top):
+         Index 0: Vitamin A     → occupies 0°–90°   (top-right)
+         Index 1: Vitamin C     → occupies 90°–180°  (bottom-right)
+         Index 2: Vitamin D     → occupies 180°–270° (bottom-left)
+         Index 3: Vitamin B     → occupies 270°–360° (top-left)
+
+       After rotating the wheel by `angle` degrees clockwise, the
+       visual angle under the top pointer equals:
+         pointerAngle = (360 - (angle % 360)) % 360
+
+       Then: quadrantIndex = Math.floor(pointerAngle / 90) % 4
+    ============================================================ */
+    function getVitaminAtPointer(angle) {
+      const normalized = ((angle % 360) + 360) % 360;  // 0–360
+      const pointerAngle = (360 - normalized) % 360;      // where pointer "sees" on original wheel
+      const quadrantIndex = Math.floor(pointerAngle / 90) % 4;
+      return VITAMINS[quadrantIndex];
+    }
+
+    /* ============================================================
+       SHOW RESULT CARD
+    ============================================================ */
+    function showResult(vitamin) {
+      resultTopBar.style.background = vitamin.color;
+      resultName.textContent = vitamin.name;
+      resultName.style.color = vitamin.color;
+      resultFact.innerHTML = vitamin.fact;
+
+      // Trigger animation
+      resultSection.classList.add('visible');
+    }
+
+    /* ============================================================
+       CONFETTI BURST
+       Spawns 45 small colored div squares that fall from random
+       x positions at the top of the screen, then auto-remove.
+    ============================================================ */
+    function spawnConfetti(primaryColor) {
+      const colors = ['#E84545', '#F5A623', '#4A90D9', '#27AE60',
+        '#ffffff', '#ffdd57', '#ff6b6b', '#74c0fc'];
+      const count = 45;
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+
+        const color = i % 5 === 0 ? primaryColor : colors[Math.floor(Math.random() * colors.length)];
+        const xPos = Math.random() * 100; // vw %
+        const delay = Math.random() * 0.8; // 0–0.8s stagger
+        const size = Math.floor(Math.random() * 7) + 6; // 6–13px
+        const duration = 1.4 + Math.random() * 0.6; // 1.4–2s
+
+        piece.style.cssText = `
+          left: ${xPos}vw;
+          background: ${color};
+          width: ${size}px;
+          height: ${size}px;
+          animation-delay: ${delay}s;
+          animation-duration: ${duration}s;
+          border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+        `;
+
+        document.body.appendChild(piece);
+
+        // Remove after animation completes
+        setTimeout(() => {
+          if (piece.parentNode) piece.parentNode.removeChild(piece);
+        }, (delay + duration + 0.1) * 1000);
+      }
+    }
+
+  </script>
+
+</body>
+
+</html>
